@@ -1,0 +1,19 @@
+services:
+  zippto:
+    build:
+      context: .
+    ports:
+      - "8000:8000"
+    environment:
+      ZIPPTO_REPORT_RECIPIENTS: ${ZIPPTO_REPORT_RECIPIENTS:-}
+      ZIPPTO_SMTP_HOST: ${ZIPPTO_SMTP_HOST:-}
+      ZIPPTO_SMTP_PORT: ${ZIPPTO_SMTP_PORT:-587}
+      ZIPPTO_SMTP_USERNAME: ${ZIPPTO_SMTP_USERNAME:-}
+      ZIPPTO_SMTP_PASSWORD: ${ZIPPTO_SMTP_PASSWORD:-}
+      ZIPPTO_SMTP_FROM: ${ZIPPTO_SMTP_FROM:-}
+      ZIPPTO_REPORT_SUBJECT: ${ZIPPTO_REPORT_SUBJECT:-Zippto Night Owl Report}
+      ZIPPTO_SMTP_SSL: ${ZIPPTO_SMTP_SSL:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
+    restart: unless-stopped

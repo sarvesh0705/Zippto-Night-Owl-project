@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zippto Night Owl</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:20px;background:#0f1630;color:#eef0fa}
+select{padding:6px;margin:0 10px 8px 0;background:#1c264a;color:inherit;border:1px solid #46558f}
+#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin:16px 0}
+#kpi div{background:#1c264a;padding:12px}#kpi b{display:block;font-size:26px;color:#ffd166}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px 10px;text-align:right;border-bottom:1px solid #33407a}
+</style>
+<h1>Which nights pay?</h1><div id="filters"></div>
+<label><input type="checkbox" id="launch" checked> Since launch only</label>
+<p id="msg">Loading…</p><div id="kpi"></div>
+<h2>Weekly trend</h2><select id="metric"></select><canvas id="chart"></canvas>
+<h2>Drill down (pick a city to see its stores)</h2><div class="w" id="drill"></div>
+<h2>Experiment: free delivery vs control</h2><p>Per assigned user since launch. Filters don’t apply.</p><div class="w" id="exp"></div>
+<script>
+const $=id=>document.getElementById(id), names={city:'All cities',band:'All hours',week:'All weeks',grp:'Both groups'};
+let chart,data,latest=0;
+async function get(u){const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()}
+const table=r=>r.length?'<table><tr>'+Object.keys(r[0]).map(k=>`<th>${k}`).join('')+r.map(x=>'<tr>'+Object.values(x).map(v=>`<td>${v??'–'}`).join('')).join('')+'</table>':'';
+function draw(){const m=$('metric').value,w=[...new Set(data.trend.map(x=>x.week))];chart?.destroy();
+ if(!window.Chart)return;
+ chart=new Chart($('chart'),{type:'line',data:{labels:w,datasets:['Night','Day'].map((t,i)=>({label:t,borderColor:['#ffd166','#6ec6ff'][i],data:w.map(k=>data.trend.find(x=>x.week===k&&x.type===t)?.[m]??null)}))}})}
+async function load(){const id=++latest,q=new URLSearchParams({launch:$('launch').checked});
+ for(const k in names)if($(k).value)q.set(k,$(k).value);
+ $('msg').textContent='Loading…';
+ try{const res=await get('/api/summary?'+q);if(id!==latest)return;data=res;
+  $('msg').textContent=data.kpi?'':'No orders match. Change a filter.';
+  $('kpi').innerHTML=Object.entries(data.kpi||{}).map(([k,v])=>`<div>${k}<b>${v?.toLocaleString('en-IN')??'–'}</b></div>`).join('');
+  if(data.kpi&&!$('metric').length)$('metric').innerHTML=Object.keys(data.kpi).map(k=>`<option>${k}`).join('');
+  $('drill').innerHTML=table(data.drill);draw()}
+ catch(e){$('msg').textContent='Can’t reach the backend. Check that uvicorn is still running.'}}
+(async()=>{const o=await get('/api/options');
+ $('filters').innerHTML=Object.keys(names).map(k=>`<select id="${k}"><option value="">${names[k]}`+o[k].map(v=>`<option>${v}`).join('')+'</select>').join('');
+ for(const k in names)$(k).onchange=load;$('launch').onchange=load;$('metric').onchange=draw;load();
+ $('exp').innerHTML=table((await get('/api/experiment')).metrics)})();
+</script>

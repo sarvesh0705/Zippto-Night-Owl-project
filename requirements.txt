@@ -1,0 +1,13 @@
+streamlit
+pandas
+numpy
+plotly
+pyarrow
+duckdb
+scipy
+reportlab
+fastapi
+uvicorn
+httpx
+pytest
+openai
